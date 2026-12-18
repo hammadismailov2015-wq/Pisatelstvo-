@@ -1,5 +1,5 @@
 // Кэшируем оболочку приложения, чтобы оно открывалось и без сети.
-const CACHE = "govorilka-v3";
+const CACHE = "govorilka-v4";
 const SHELL = ["./", "index.html", "style.css", "app.js", "prompt.js", "gemini.js", "learn.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (e) => {

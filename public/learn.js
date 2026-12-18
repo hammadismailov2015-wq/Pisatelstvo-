@@ -3,8 +3,12 @@
 const STORE = "govorilka.v1.dict";
 const LIMIT = 400;
 
-const clean = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
-const key = (w) => clean(w).toLowerCase();
+// Звёздочки считаем частью слова: телефон сам цензурит крепкие слова («ж***»),
+// и такие слова тоже нужно уметь запоминать и подставлять обратно.
+const clean = (w) => w.replace(/^[^\p{L}\p{N}*]+|[^\p{L}\p{N}*]+$/gu, "");
+// В ключе любую цепочку звёздочек сводим к одной: «ж**» и «ж****» — это одно слово.
+const key = (w) => clean(w).toLowerCase().replace(/\*+/g, "*");
+const hasLetter = (w) => /[\p{L}\p{N}]/u.test(w);
 
 export function loadDict() {
   try {
@@ -36,6 +40,7 @@ export function remember(from, to) {
   const a = key(from);
   const b = clean(to);
   if (!a || !b || a === b.toLowerCase()) return false;
+  if (!hasLetter(a) || !hasLetter(b)) return false;
   if (a.length < 2 || b.length > 40) return false;
   // Человек просто дописывал слово («прив» → «привет») — это не поправка.
   if (b.toLowerCase().startsWith(a) && b.length - a.length >= 2) return false;
@@ -74,8 +79,8 @@ export function applyDict(text) {
   const dict = loadDict();
   if (!text || !Object.keys(dict).length) return text;
 
-  return text.replace(/[\p{L}\p{N}][\p{L}\p{N}-]*/gu, (word) => {
-    const hit = dict[word.toLowerCase()];
+  return text.replace(/[\p{L}\p{N}*][\p{L}\p{N}*-]*/gu, (word) => {
+    const hit = dict[key(word)];
     if (!hit) return word;
     return /^\p{Lu}/u.test(word) ? hit.to.charAt(0).toUpperCase() + hit.to.slice(1) : hit.to;
   });
